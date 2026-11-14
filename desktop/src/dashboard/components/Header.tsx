@@ -18,8 +18,8 @@ import { fonts, signal } from '../../shared-theme/themePrimitives';
 import {
   ACKS_CHANGED, AlertEvent, CheckResult, acknowledgeUntil, alertEvents, formatSince, loadAcks,
 } from '../home/boardModel';
+import { UPDATE_FOUND, knownUpdate } from '../updates';
 
-const CURRENT_RELEASE = 'v0.7.1';
 const UPDATE_DISMISSED_KEY = 'uptime_sentry_update_dismissed';
 const SHOWN = 15;
 
@@ -51,8 +51,8 @@ export default function Header({ activeTab }: { activeTab: string }) {
   const open = Boolean(anchorEl);
 
   const load = React.useCallback(async () => {
-    const latest = readStorage('uptime_sentry_latest_release');
-    setUpdate(latest && latest !== CURRENT_RELEASE && readStorage(UPDATE_DISMISSED_KEY) !== latest ? latest : null);
+    const latest = knownUpdate()?.tag ?? null;
+    setUpdate(latest && readStorage(UPDATE_DISMISSED_KEY) !== latest ? latest : null);
     setNow(new Date());
     try {
       const r = await fetch('http://127.0.0.1:8765/api/history');
@@ -69,7 +69,10 @@ export default function Header({ activeTab }: { activeTab: string }) {
     const onCleared = () => { setEvents([]); setAcks(loadAcks()); void load(); };
     window.addEventListener(ACKS_CHANGED, onAcks);
     window.addEventListener('history-cleared', onCleared);
+    const onUpdate = () => { void load(); };
+    window.addEventListener(UPDATE_FOUND, onUpdate);
     return () => {
+      window.removeEventListener(UPDATE_FOUND, onUpdate);
       clearInterval(interval);
       window.removeEventListener(ACKS_CHANGED, onAcks);
       window.removeEventListener('history-cleared', onCleared);

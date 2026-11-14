@@ -29,8 +29,8 @@ import {
   TargetFigures, allowedDowntimeMs, daysBetween, figuresFor, formatDelta, formatMs, reportTargets, responseByDay, totals,
 } from '../reportModel';
 import { DowntimeBars, ResponseChart, UptimeStrip } from './ReportCharts';
+import { APP_VERSION } from '../updates';
 
-const APP_VERSION = 'v0.7.1';
 const mono = { fontFamily: fonts.mono, fontVariantNumeric: 'tabular-nums' } as const;
 const SLA_OPTIONS = [99, 99.5, 99.9, 99.95, 99.99];
 

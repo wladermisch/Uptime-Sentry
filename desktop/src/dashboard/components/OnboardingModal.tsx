@@ -19,21 +19,68 @@ import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
 import EngineeringRoundedIcon from '@mui/icons-material/EngineeringRounded';
 import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded';
 import PublicRoundedIcon from '@mui/icons-material/PublicRounded';
+import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded';
+import TravelExploreRoundedIcon from '@mui/icons-material/TravelExploreRounded';
+import BookmarksRoundedIcon from '@mui/icons-material/BookmarksRounded';
+import TerminalRoundedIcon from '@mui/icons-material/TerminalRounded';
+import SettingsBackupRestoreRoundedIcon from '@mui/icons-material/SettingsBackupRestoreRounded';
+import ViewSidebarRoundedIcon from '@mui/icons-material/ViewSidebarRounded';
+import BugReportRoundedIcon from '@mui/icons-material/BugReportRounded';
+import SystemUpdateAltRoundedIcon from '@mui/icons-material/SystemUpdateAltRounded';
 import BrandMark from './BrandMark';
 import { ImportBackupButton } from './BackupControls';
+import { UPDATE_PREFS_CHANGED } from '../updates';
 import { fonts, ink, paper } from '../../shared-theme/themePrimitives';
 
-const STEPS = ['Welcome', 'Tour', 'Preferences', 'First target'];
+const STEPS = ['Welcome', 'Tour', 'More tools', 'Preferences', 'First target'];
 
-const TOUR = [
-  { icon: <HomeRoundedIcon />, title: 'Home', text: 'Everything you monitor on one board, ranked so whatever is down comes first, with when it went down and why. The bell lists what changed until you acknowledge it.' },
-  { icon: <TrackChangesRoundedIcon />, title: 'Targets & Profiles', text: 'Check websites (HTTP, with optional page text), devices (ping), TCP ports, DNS names and SSL certificate expiry, or find them on your network (off until you turn it on). Group them into profiles with their own sounds and recovery scripts.' },
-  { icon: <NotificationsActiveRoundedIcon />, title: 'Alerts', text: 'Sounds and desktop notifications, plus optional emails and webhooks for Slack, Teams, Discord or your phone (ntfy), when a target goes down, recovers or gets slow.' },
+interface TourItem { icon: React.ReactNode; title: string; text: string; isNew?: boolean }
+
+const TOUR: TourItem[] = [
+  { icon: <HomeRoundedIcon />, title: 'Home', text: 'Everything you monitor on one board, with whatever is down first: since when and why. The bell lists what changed until you acknowledge it.' },
+  { icon: <TrackChangesRoundedIcon />, title: 'Targets', text: 'Websites (HTTP, optionally with a text the page must contain), devices (ping), TCP ports, DNS names and SSL certificate expiry.' },
+  { icon: <ChecklistRoundedIcon />, title: 'Profiles', text: 'Groups of targets with their own check interval, timeout, sounds and failure limit, for example home and work.' },
+  { icon: <NotificationsActiveRoundedIcon />, title: 'Alerts', text: 'Sounds and desktop notifications, plus optional emails and webhooks for Slack, Teams, Discord or your phone (ntfy) when a target goes down, recovers or gets slow.' },
   { icon: <EngineeringRoundedIcon />, title: 'Maintenance', text: 'Plan windows for updates and restarts: checks keep running, alerts pause, and the time is left out of availability.' },
   { icon: <AnalyticsRoundedIcon />, title: 'Analytics', text: 'Availability and every recorded outage per target, with notes on what caused it and what fixed it.' },
   { icon: <AssignmentRoundedIcon />, title: 'Reports', text: 'Availability reports as PDF, Markdown or text, or emailed every day, week or month.' },
   { icon: <PublicRoundedIcon />, title: 'Status page', text: 'An optional read-only page with the current state and 30 days of history, for this computer or your local network.' },
 ];
+
+const MORE: TourItem[] = [
+  { icon: <TravelExploreRoundedIcon />, title: 'Network discovery', isNew: true, text: 'Finds devices and services on your own network so you can add them as targets in a few clicks. Nothing is scanned until you start it, on Targets or in Settings.' },
+  { icon: <BookmarksRoundedIcon />, title: 'Templates', isNew: true, text: 'Save a maintenance window or a report setup under a name and start the next one from it.' },
+  { icon: <ViewSidebarRoundedIcon />, title: 'Your sidebar', isNew: true, text: "Reorder the screens in the sidebar or hide the ones you don't use, in Settings." },
+  { icon: <BugReportRoundedIcon />, title: 'Report a problem', isNew: true, text: 'Feedback shows the recent service log to copy into a GitHub issue. Target names, IPs, hosts and email addresses are masked first.' },
+  { icon: <SystemUpdateAltRoundedIcon />, title: 'Updates', isNew: true, text: 'Check for a new version in About, or let Uptime Sentry look by itself: you decide on the next step.' },
+  { icon: <TerminalRoundedIcon />, title: 'Recovery commands', text: 'A target can run a command or script when it fails, such as restarting a service. It runs with your Windows rights, so the app asks before saving one.' },
+  { icon: <SettingsBackupRestoreRoundedIcon />, title: 'Backups', text: 'Settings exports everything to one file and restores it on this or another computer. The mail password stays out of it.' },
+];
+
+function TourList({ items }: { items: TourItem[] }) {
+  return (
+    <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, columnGap: 3, rowGap: 2.5 }}>
+      {items.map((item) => (
+        <Box component="li" key={item.title} sx={{ display: 'grid', gridTemplateColumns: '40px 1fr', gap: 2, alignItems: 'start' }}>
+          <Box sx={{ width: 40, height: 40, borderRadius: 1.5, display: 'grid', placeItems: 'center', backgroundColor: 'text.primary', color: 'background.paper', '& svg': { fontSize: 22 } }}>
+            {item.icon}
+          </Box>
+          <Box>
+            <Typography sx={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              {item.title}
+              {item.isNew && (
+                <Box component="span" sx={{ fontFamily: fonts.mono, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.06em', px: 0.75, py: 0.125, borderRadius: 0.75, border: '1px solid', borderColor: 'text.primary' }}>
+                  NEW
+                </Box>
+              )}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>{item.text}</Typography>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 const CHECK_TYPES: Record<string, { label: string; host: string; placeholder: string }> = {
   PING: { label: 'Ping (device)', host: 'IP address or host name', placeholder: '192.168.1.20' },
@@ -56,6 +103,8 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
   const [defaultUpSound, setDefaultUpSound] = React.useState('Up-Default.wav');
   const [defaultDownSound, setDefaultDownSound] = React.useState('Down-Default.wav');
   const [checkInterval, setCheckInterval] = React.useState(60);
+  // Opt-in: no request to GitHub unless the person ticks it.
+  const [autoCheckUpdates, setAutoCheckUpdates] = React.useState(false);
 
   // First target (optional)
   const [targetName, setTargetName] = React.useState('');
@@ -68,7 +117,7 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
     // Keep anything already set (e.g. after a reset), and add the choices made here.
     let current: Record<string, unknown> = {};
     try { current = JSON.parse(localStorage.getItem('uptime_sentry_settings') || '{}') as Record<string, unknown>; } catch { current = {}; }
-    const settings = { ...current, startWithWindows, defaultUpSound, defaultDownSound, defaultCheckInterval: checkInterval };
+    const settings = { ...current, startWithWindows, autoCheckUpdates, defaultUpSound, defaultDownSound, defaultCheckInterval: checkInterval };
     localStorage.setItem('uptime_sentry_settings', JSON.stringify(settings));
 
     const activeId = localStorage.getItem('uptime_sentry_active_id') || 'p_default';
@@ -115,8 +164,9 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
 
     localStorage.setItem('uptime_sentry_onboarded', 'true');
     window.dispatchEvent(new CustomEvent('profiles-updated'));
+    window.dispatchEvent(new CustomEvent(UPDATE_PREFS_CHANGED));
     onClose();
-  }, [startWithWindows, defaultUpSound, defaultDownSound, checkInterval, targetHost, targetName, targetType, targetPort, onClose]);
+  }, [startWithWindows, autoCheckUpdates, defaultUpSound, defaultDownSound, checkInterval, targetHost, targetName, targetType, targetPort, onClose]);
 
   const last = activeStep === STEPS.length - 1;
   const handleNext = React.useCallback(() => {
@@ -208,23 +258,20 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
                 <Typography id="onboarding-title" component="h1" sx={{ fontSize: 30, fontWeight: 800, fontStretch: '72%', lineHeight: 1.1 }}>
                   Where things are
                 </Typography>
-                <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, columnGap: 3, rowGap: 2.5 }}>
-                  {TOUR.map((item) => (
-                    <Box component="li" key={item.title} sx={{ display: 'grid', gridTemplateColumns: '40px 1fr', gap: 2, alignItems: 'start' }}>
-                      <Box sx={{ width: 40, height: 40, borderRadius: 1.5, display: 'grid', placeItems: 'center', backgroundColor: 'text.primary', color: 'background.paper', '& svg': { fontSize: 22 } }}>
-                        {item.icon}
-                      </Box>
-                      <Box>
-                        <Typography sx={{ fontWeight: 700 }}>{item.title}</Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>{item.text}</Typography>
-                      </Box>
-                    </Box>
-                  ))}
-                </Box>
+                <TourList items={TOUR} />
               </Stack>
             )}
 
             {activeStep === 2 && (
+              <Stack spacing={3}>
+                <Typography id="onboarding-title" component="h1" sx={{ fontSize: 30, fontWeight: 800, fontStretch: '72%', lineHeight: 1.1 }}>
+                  More tools, some of them new
+                </Typography>
+                <TourList items={MORE} />
+              </Stack>
+            )}
+
+            {activeStep === 3 && (
               <Stack spacing={3}>
                 <Typography id="onboarding-title" component="h1" sx={{ fontSize: 30, fontWeight: 800, fontStretch: '72%', lineHeight: 1.1 }}>
                   Preferences
@@ -234,6 +281,17 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
                   label="Start Uptime Sentry when Windows starts"
                   sx={{ ml: -1 }}
                 />
+                <Box>
+                  <FormControlLabel
+                    control={<Checkbox checked={autoCheckUpdates} onChange={(e) => { setAutoCheckUpdates(e.target.checked); }} />}
+                    label="Check for updates automatically"
+                    sx={{ ml: -1 }}
+                  />
+                  <Typography variant="body2" color="text.secondary" sx={{ ml: 3.75, maxWidth: '60ch' }}>
+                    Asks GitHub for a newer version at start-up and every 12 hours, and shows it under the bell. Nothing about this
+                    computer is sent. Without it you can still check in About, and you can change this in Settings.
+                  </Typography>
+                </Box>
                 <TextField
                   label="Check every (seconds)"
                   type="number"
@@ -259,7 +317,7 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
               </Stack>
             )}
 
-            {activeStep === 3 && (
+            {activeStep === 4 && (
               <Stack spacing={2.5}>
                 <Typography id="onboarding-title" component="h1" sx={{ fontSize: 30, fontWeight: 800, fontStretch: '72%', lineHeight: 1.1 }}>
                   Add your first target
@@ -294,7 +352,7 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
                   )}
                 </Box>
                 <Typography variant="caption" color="text.secondary">
-                  Alerts by email or webhook, maintenance windows and the status page are set up later in Settings and on the Maintenance screen.
+                  Alerts by email or webhook, the status page, discovery and backups are in Settings; maintenance windows on the Maintenance screen.
                 </Typography>
               </Stack>
             )}

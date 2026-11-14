@@ -9,54 +9,11 @@ import BrandMark from './BrandMark';
 import { fonts, ink, paper, signal } from '../../shared-theme/themePrimitives';
 import { API } from '../historyStats';
 import { Pass, PassSection } from './workspace';
+import { APP_VERSION, fetchLatestRelease, isNewerVersion, knownUpdate } from '../updates';
 
-const APP_VERSION = 'v0.7.1';
 const REPO = 'https://github.com/wladermisch/Uptime-Sentry';
 
 const mono = { fontFamily: fonts.mono, fontVariantNumeric: 'tabular-nums' } as const;
-
-const RELEASES_URL = `${REPO}/releases`;
-
-/** True when `latest` is a higher version than `current` ("v0.10.0" > "v0.9.2"); numeric collation compares each part as a number. */
-function isNewerVersion(latest: string, current: string): boolean {
-  return stripV(latest).localeCompare(stripV(current), undefined, { numeric: true }) > 0;
-}
-
-function stripV(version: string): string {
-  return version.trim().replace(/^v/i, '');
-}
-
-/** Only ever open download links that point at GitHub; anything else falls back to the releases page. */
-function safeReleaseUrl(candidate: unknown): string {
-  if (typeof candidate !== 'string') return RELEASES_URL;
-  try {
-    const url = new URL(candidate);
-    const trusted = url.protocol === 'https:' && (url.hostname === 'github.com' || url.hostname.endsWith('.githubusercontent.com'));
-    return trusted ? url.href : RELEASES_URL;
-  } catch {
-    return RELEASES_URL;
-  }
-}
-
-interface ReleaseInfo {
-  tag: string;
-  url: string;
-}
-
-/** Reads the fields we need from GitHub's release JSON, checking their types instead of trusting the payload. */
-function parseRelease(json: unknown): ReleaseInfo | null {
-  if (typeof json !== 'object' || json === null) return null;
-  // Read fields by key from a Map: the values are plain strings/arrays (validated below), not markup.
-  const fields = new Map<string, unknown>(Object.entries(json));
-  const tag = fields.get('tag_name');
-  const page = fields.get('html_url');
-  const assets = fields.get('assets');
-  if (typeof tag !== 'string') return null;
-  const exe = Array.isArray(assets)
-    ? (assets as { name?: unknown; browser_download_url?: unknown }[]).find((a) => typeof a.name === 'string' && a.name.endsWith('.exe'))
-    : undefined;
-  return { tag, url: safeReleaseUrl(exe?.browser_download_url ?? page) };
-}
 
 /** One labelled row of the status sheet. */
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -94,7 +51,11 @@ function Tag({ tone, children }: { tone: 'ok' | 'down' | 'muted'; children: Reac
 export default function AboutTab() {
   const [status, setStatus] = React.useState<{ online: boolean; running: boolean; interval: number } | null>(null);
   const [checking, setChecking] = React.useState(false);
-  const [update, setUpdate] = React.useState<{ message: string; url?: string } | null>(null);
+  // A newer release an earlier (automatic) check found, so the bell's link lands on its download.
+  const [update, setUpdate] = React.useState<{ message: string; url?: string } | null>(() => {
+    const known = knownUpdate();
+    return known ? { message: `Version ${known.tag} is available.`, url: known.url } : null;
+  });
 
   React.useEffect(() => {
     fetch(`${API}/api/autocheck/status`)
@@ -107,13 +68,11 @@ export default function AboutTab() {
     setChecking(true);
     setUpdate(null);
     try {
-      const res = await fetch('https://api.github.com/repos/wladermisch/Uptime-Sentry/releases/latest');
-      const release = res.ok ? parseRelease(await res.json()) : null;
+      const release = await fetchLatestRelease();
       if (!release) {
         setUpdate({ message: 'No published release found on GitHub.' });
-      } else if (isNewerVersion(release.tag, APP_VERSION)) {
+      } else if (isNewerVersion(release.tag)) {
         setUpdate({ message: `Version ${release.tag} is available.`, url: release.url });
-        try { localStorage.setItem('uptime_sentry_latest_release', release.tag); } catch { /* storage unavailable */ }
       } else {
         setUpdate({ message: `You're on the latest version (${APP_VERSION}).` });
       }

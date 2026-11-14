@@ -44,6 +44,7 @@ interface Target {
 // ── Dashboard Component ───────────────────────────────────────────────────────
 
 import OnboardingModal from './components/OnboardingModal';
+import { startUpdateWatcher } from './updates';
 import { dropDuplicateTargets, migrateTargetIds } from './targetIds';
 import { syncTargetsToBackend } from './backendSync';
 import { gray } from '../shared-theme/themePrimitives';
@@ -61,6 +62,9 @@ export default function Dashboard() {
       setShowOnboarding(true);
     }
   }, []);
+
+  // Opt-in: does nothing until "Check for updates automatically" is on.
+  React.useEffect(() => startUpdateWatcher(), []);
 
   const seedDefaults = React.useCallback(() => {
     // 1. Seed Profiles if empty

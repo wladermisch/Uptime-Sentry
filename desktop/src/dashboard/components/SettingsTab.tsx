@@ -45,7 +45,7 @@ interface Settings {
 
 const DEFAULT_SETTINGS: Settings = {
   startWithWindows: false,
-  autoCheckUpdates: true,
+  autoCheckUpdates: false,
   enableNotifications: true,
   playSoundAlert: true,
   ...normalizeAppEmail({}),
@@ -213,7 +213,7 @@ export default function SettingsTab() {
             checked={settings.autoCheckUpdates}
             onChange={(v) => { setSettings({ ...settings, autoCheckUpdates: v }); }}
             label="Check for updates automatically"
-            help="Looks for a newer release on GitHub in the background."
+            help="Asks GitHub for a newer release at start-up and every 12 hours, and shows it under the bell. Sends no data about this computer."
           />
         </Stack>
       </SettingsSection>

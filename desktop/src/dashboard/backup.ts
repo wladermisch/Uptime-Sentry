@@ -37,7 +37,9 @@ export interface BackupSummary {
 
 const LOCAL_PREFIX = 'uptime_sentry';
 /** Kept per computer: which release was seen, what the bell dismissed. */
-const LOCAL_SKIP = new Set(['uptime_sentry_latest_release', 'uptime_sentry_update_dismissed']);
+const LOCAL_SKIP = new Set([
+  'uptime_sentry_latest_release', 'uptime_sentry_latest_release_url', 'uptime_sentry_update_checked_at', 'uptime_sentry_update_dismissed',
+]);
 
 export async function createBackup(includeHistory: boolean): Promise<Backup> {
   const local: Record<string, string> = {};
