@@ -6,7 +6,7 @@
 import { SETTINGS_SAVED } from './components/AppGate';
 
 /** Kept in step with package.json by release.py. */
-export const APP_VERSION = 'v0.7.1';
+export const APP_VERSION = 'v0.8.0';
 
 const REPO = 'https://github.com/wladermisch/Uptime-Sentry';
 const RELEASES_URL = `${REPO}/releases`;
