@@ -45,7 +45,7 @@ interface Target {
 
 import OnboardingModal from './components/OnboardingModal';
 import { startUpdateWatcher } from './updates';
-import { dropDuplicateTargets, migrateTargetIds } from './targetIds';
+import { dropDuplicateTargets, migrateTargetIds, rememberTargetIds } from './targetIds';
 import { syncTargetsToBackend } from './backendSync';
 import { gray } from '../shared-theme/themePrimitives';
 
@@ -94,6 +94,7 @@ export default function Dashboard() {
       const migrated = migrateTargetIds(stored);
       const deduped = dropDuplicateTargets(migrated.targets);
       if (migrated.changed || deduped.changed) localStorage.setItem('uptime_sentry_targets', JSON.stringify(deduped.targets));
+      rememberTargetIds(deduped.targets);
     } catch (e) {
       console.error('Failed to migrate target ids', e);
     }

@@ -144,9 +144,11 @@ export function formatSpan(ms: number): string {
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
+/** Two decimals, rounded down, so that one failed check never reads as 100%. */
 export function formatPct(p: number | null): string {
   if (p === null) return 'no data';
-  return `${p.toFixed(p === 100 ? 0 : 2)}%`;
+  if (p >= 100) return '100%';
+  return `${(Math.floor(p * 100 + 1e-9) / 100).toFixed(2)}%`;
 }
 
 /** "1 Nov 2026, 21:37" in the user's locale. */

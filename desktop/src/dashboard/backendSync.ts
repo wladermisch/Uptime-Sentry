@@ -8,6 +8,7 @@ import { EmailRule, readAppEmailSettings, resolveEmail } from './emailAlerts';
 interface StoredProfile {
   id: string;
   name: string;
+  checkInterval?: number;
   backgroundRunning?: boolean;
   upSound?: string;
   downSound?: string;
@@ -96,13 +97,32 @@ export function buildBackendTargets() {
   });
 }
 
+/**
+ * The service checks everything on one schedule: the shortest interval among the profiles that run
+ * now (the active one and those in the background). Null when none of them has one.
+ */
+function liveInterval(): number | null {
+  const activeId = localStorage.getItem('uptime_sentry_active_id');
+  const intervals = read<StoredProfile[]>('uptime_sentry_profiles', [])
+    .filter((p) => p.id === activeId || p.backgroundRunning)
+    .map((p) => Number(p.checkInterval))
+    .filter((n) => Number.isFinite(n) && n >= 1);
+  return intervals.length ? Math.round(Math.min(...intervals)) : null;
+}
+
+async function put(path: string, body: unknown): Promise<void> {
+  await fetch(`${API}${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function syncTargetsToBackend(): Promise<void> {
   try {
-    await fetch(`${API}/api/targets`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(buildBackendTargets()),
-    });
+    await put('/api/targets', buildBackendTargets());
+    const intervalSeconds = liveInterval();
+    if (intervalSeconds !== null) await put('/api/autocheck/interval', { intervalSeconds });
   } catch (e) {
     console.error('Failed to sync targets to the monitoring service:', e);
   }
