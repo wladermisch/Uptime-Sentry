@@ -43,10 +43,11 @@ npm run tauri:dev            # desktop window; starts the service itself
 Without Rust, run the two parts yourself and open <http://localhost:3000>:
 
 ```sh
-java -jar target/uptimesentry.jar --api     # service on 127.0.0.1:8765
-cd desktop && npm run dev                   # UI, in a second terminal
+java -jar target/uptimesentry.jar --api --dev   # service on 127.0.0.1:8765
+cd desktop && npm run dev                       # UI, in a second terminal
 ```
 
+`--dev` lets the dev server on port 3000 call the service; without it only the desktop window can.
 `java -jar target/uptimesentry.jar` without `--api` opens a text menu in the terminal.
 The service writes its data files into the folder it is started from.
 
@@ -74,11 +75,10 @@ Tests: `mvn package` and `cd desktop && npm test`. The
   desktop app is not tried on macOS or Linux.
 - Checks only run while the service runs. A PC that is off or asleep monitors nothing.
 - All profiles that are being checked share one interval, the shortest among them.
-- Closing the window hides it while the app keeps running. There is currently no menu to bring the
-  window back or to quit; use Task Manager to end it.
+- Closing the window hides it and checks keep running. The tray icon opens it again; its menu has
+  **Quit**. "Start with Windows" in Settings starts the app in the tray at sign-in.
 - Recovery commands run with your user's rights. Treat imported backups like scripts.
 
-## Authorship
+## License
 
-The Java service was written by hand, and Claude was used for the dashboard overhaul. Later
-fixes, tests and documentation were also made with Claude.
+[MIT](LICENSE)
