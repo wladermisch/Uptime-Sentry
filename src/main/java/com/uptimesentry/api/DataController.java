@@ -159,7 +159,8 @@ public class DataController {
 
     public void statusHtml(Context ctx) {
         if (!SettingsRepository.loadSettings().statusPageEnabled) {
-            ctx.status(404).html("<p style=\"font-family:sans-serif\">The status page is switched off. Turn it on in Uptime Sentry's Settings.</p>");
+            ctx.status(404).html("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Status page is off</title></head>"
+                + "<body style=\"font-family:sans-serif\"><main><h1>Status page is off</h1><p>Turn it on in Uptime Sentry's Settings.</p></main></body></html>");
             return;
         }
         ctx.html(statusPage.html());

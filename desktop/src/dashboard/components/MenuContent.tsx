@@ -8,18 +8,19 @@ import { arrange, navItems, secondaryNavItems, navigate, useNavLayout } from '..
 import { openSidebarSettings } from './SidebarSection';
 import { fonts, signal } from '../../shared-theme/themePrimitives';
 
+// Read by screen readers only: the count badge itself is hidden from them.
+const srOnly = { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const;
+
 function RailItem(props: {
   item: { text: string; value: string; icon: React.ReactNode };
   active: boolean;
   badge?: number;
 }) {
   const { item, active, badge } = props;
-  const label = badge ? `${item.text}, ${badge} down` : item.text;
   return (
     <ButtonBase
         onClick={() => { navigate(item.value); }}
         aria-current={active ? 'page' : undefined}
-        aria-label={label}
         sx={{
           position: 'relative',
           width: 72,
@@ -39,6 +40,7 @@ function RailItem(props: {
         {item.icon}
         <Box component="span" sx={{ fontSize: 11, fontWeight: 600, lineHeight: 1.2, letterSpacing: '0.01em' }}>
           {item.text}
+          {badge ? <Box component="span" sx={srOnly}>, {badge} down</Box> : null}
         </Box>
         {badge ? (
           <Box

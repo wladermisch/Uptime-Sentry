@@ -254,6 +254,7 @@ export default function MainGrid() {
       {/* Pass column */}
       <Box
         component="aside"
+        aria-label="Selected target"
         sx={(theme) => ({
           width: { xs: 340, lg: 380 },
           flexShrink: 0,

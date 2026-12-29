@@ -155,7 +155,7 @@ export default function FeedbackTab() {
           const level = /\[(ERROR|WARN(?:ING)?)\]/.exec(line.text)?.[1];
           return (
             <Box key={line.no} sx={{ display: 'grid', gridTemplateColumns: '3.5em 1fr', gap: 2 }}>
-              <Box component="span" sx={{ color: gray[500], textAlign: 'right', userSelect: 'none' }}>{line.no}</Box>
+              <Box component="span" sx={{ color: gray[400], textAlign: 'right', userSelect: 'none' }}>{line.no}</Box>
               <Box component="span" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: level ? (level === 'ERROR' ? '#FF8F89' : '#F7CD6B') : paper }}>
                 {line.text}
               </Box>
