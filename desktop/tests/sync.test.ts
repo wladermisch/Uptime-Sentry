@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { syncTargetsToBackend } from '../src/dashboard/backendSync';
 import { nextTargetId } from '../src/dashboard/targetIds';
-import { useMemoryStorage } from './helpers';
+import { installMemoryStorage } from './helpers';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 async function sync(stored: Record<string, unknown>) {
-  useMemoryStorage(stored);
+  installMemoryStorage(stored);
   const calls: { url: string; body: unknown }[] = [];
   vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
     calls.push({ url, body: JSON.parse(init.body) as unknown });
@@ -41,7 +41,7 @@ describe('sync to the monitoring service', () => {
 
 describe('target ids', () => {
   it('does not hand out the id of a removed target again', () => {
-    useMemoryStorage();
+    installMemoryStorage();
     expect(nextTargetId([{ id: 1 }, { id: 2 }])).toBe(3);
     // Target 3 was added and removed: its recorded checks must not show up under a new target.
     expect(nextTargetId([{ id: 1 }])).toBe(4);

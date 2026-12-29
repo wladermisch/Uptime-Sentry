@@ -3,13 +3,13 @@ import { recoveryCommands, type Backup } from '../src/dashboard/backup';
 import { makeMasker } from '../src/dashboard/logMask';
 import { dropDuplicateTargets, migrateTargetIds } from '../src/dashboard/targetIds';
 import { isNewerVersion, parseRelease, safeReleaseUrl } from '../src/dashboard/updates';
-import { useMemoryStorage } from './helpers';
+import { installMemoryStorage } from './helpers';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('target migration', () => {
   it('renumbers ids the service cannot store and keeps the rest', () => {
-    useMemoryStorage();
+    installMemoryStorage();
     const { targets, changed } = migrateTargetIds([{ id: 4 }, { id: 1_700_000_000_000 }]);
     expect(changed).toBe(true);
     expect(targets.map((t) => t.id)).toEqual([4, 5]);

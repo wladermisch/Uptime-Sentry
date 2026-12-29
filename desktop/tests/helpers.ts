@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { CheckResult } from '../src/dashboard/home/boardModel';
 
 /** localStorage for tests that run outside a browser. */
-export function useMemoryStorage(initial: Record<string, unknown> = {}) {
+export function installMemoryStorage(initial: Record<string, unknown> = {}) {
   const data = new Map<string, string>(
     Object.entries(initial).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]),
   );
