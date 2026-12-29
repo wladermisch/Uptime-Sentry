@@ -44,7 +44,6 @@ interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  startWithWindows: false,
   autoCheckUpdates: false,
   enableNotifications: true,
   playSoundAlert: true,
@@ -203,12 +202,6 @@ export default function SettingsTab() {
       <PassHead title="Settings" meta={<span>Apply to every profile · stored on this computer</span>} />
       <SettingsSection title="General">
         <Stack spacing={1.5}>
-          <SettingsOption
-            checked={settings.startWithWindows}
-            onChange={(v) => { setSettings({ ...settings, startWithWindows: v }); }}
-            label="Start Uptime Sentry when Windows starts"
-            help="Opens minimized in the system tray after you sign in."
-          />
           <SettingsOption
             checked={settings.autoCheckUpdates}
             onChange={(v) => { setSettings({ ...settings, autoCheckUpdates: v }); }}
