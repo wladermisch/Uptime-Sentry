@@ -29,8 +29,8 @@ interface Library {
 }
 
 const FALLBACK: Library = {
-  up: ['Up-Default.wav', 'Up2.wav', 'Up3.wav', 'Notification Modern.wav', 'Notification1.wav', 'Notification2.wav'],
-  down: ['Down-Default.wav', 'Down Modern.wav', 'Down-2.wav', 'Down3.wav', 'Critical-Alert.wav', 'Error.wav', 'Notification Modern.wav', 'Notification Warning.wav', 'Notification1.wav', 'Notification2.wav'],
+  up: ['Up-Default.wav', 'Up2.wav', 'Notification Modern.wav', 'Notification1.wav', 'Notification2.wav'],
+  down: ['Down-Default.wav', 'Down Modern.wav', 'Critical-Alert.wav', 'Error.wav', 'Notification Modern.wav', 'Notification Warning.wav', 'Notification1.wav', 'Notification2.wav'],
   custom: { up: [], down: [] },
 };
 

@@ -174,15 +174,12 @@ public class AudioController {
             if ("up".equalsIgnoreCase(type)) {
                 list.add("Up-Default.wav");
                 list.add("Up2.wav");
-                list.add("Up3.wav");
                 list.add("Notification Modern.wav");
                 list.add("Notification1.wav");
                 list.add("Notification2.wav");
             } else {
                 list.add("Down-Default.wav");
                 list.add("Down Modern.wav");
-                list.add("Down-2.wav");
-                list.add("Down3.wav");
                 list.add("Critical-Alert.wav");
                 list.add("Error.wav");
                 list.add("Notification Modern.wav");
