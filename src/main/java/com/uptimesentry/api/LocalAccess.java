@@ -25,7 +25,7 @@ public final class LocalAccess {
         "http://localhost:" + ApiServer.PORT
     );
 
-    /** Any program on this computer can serve pages on port 3000, so these need the --dev flag. */
+    /** The Vite dev server, for working on the UI: only with the --dev flag. */
     private static final Set<String> DEV_ORIGINS = Set.of("http://localhost:3000", "http://127.0.0.1:3000");
 
     private static volatile boolean devServerAllowed;
