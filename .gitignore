@@ -82,3 +82,6 @@ PRODUCT.md
 
 # Copies of damaged data files
 *.unreadable
+
+# IDE output
+/bin/
