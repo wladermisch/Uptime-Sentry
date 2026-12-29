@@ -491,7 +491,7 @@ export default function ReportsTab() {
         })}
       >
         <IndexHeader title="Report options" />
-        <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2.5 }}>
+        <Box tabIndex={0} role="region" aria-label="Report options" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2.5 }}>
           <Stack spacing={2.5}>
             <Box>
               <TemplateMenu<ReportTemplate>
@@ -627,6 +627,9 @@ export default function ReportsTab() {
       {/* Live report preview */}
       <Box
         className="report-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Report preview"
         sx={(theme) => ({
           flex: 1,
           minWidth: 0,
@@ -753,7 +756,7 @@ export default function ReportsTab() {
               {rows.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">No targets in this scope.</Typography>
               ) : (
-                <Box sx={{ overflowX: 'auto' }}>
+                <Box tabIndex={0} role="region" aria-label="Figures per target" sx={{ overflowX: 'auto' }}>
                   <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>

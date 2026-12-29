@@ -85,6 +85,7 @@ function CheckStrip({ row }: { row: BoardRow }) {
             key={`slot-${pad + i}`}
             title={`${formatClock(c.timestamp)} · ${c.success ? `${c.durationMillis} ms` : c.message || 'failed'}`}
             disableInteractive
+            describeChild
           >
             <Box sx={{ height: `${h}%`, backgroundColor: c.success ? 'text.primary' : signal.down, borderRadius: '1px' }} />
           </Tooltip>

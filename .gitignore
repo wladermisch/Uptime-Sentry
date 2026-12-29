@@ -79,3 +79,9 @@ PRODUCT.md
 *.json.tmp
 
 
+
+# Copies of damaged data files
+*.unreadable
+
+# IDE output
+/bin/

@@ -8,14 +8,6 @@ import Stack from '@mui/material/Stack';
 import Header from './components/Header';
 import MainGrid from './components/MainGrid';
 import SideMenu from './components/SideMenu';
-import ProfilesTab from './components/ProfilesTab';
-import TargetsTab from './components/TargetsTab';
-import SettingsTab from './components/SettingsTab';
-import AnalyticsTab from './components/AnalyticsTab';
-import ReportsTab from './components/ReportsTab';
-import AboutTab from './components/AboutTab';
-import FeedbackTab from './components/FeedbackTab';
-import MaintenanceTab from './components/MaintenanceTab';
 
 // ── Interfaces ───────────────────────────────────────────────────────────────
 
@@ -45,9 +37,19 @@ interface Target {
 
 import OnboardingModal from './components/OnboardingModal';
 import { startUpdateWatcher } from './updates';
-import { dropDuplicateTargets, migrateTargetIds } from './targetIds';
+import { dropDuplicateTargets, migrateTargetIds, rememberTargetIds } from './targetIds';
 import { syncTargetsToBackend } from './backendSync';
 import { gray } from '../shared-theme/themePrimitives';
+
+// Screens other than Home are loaded when first opened, so the app starts with less to parse.
+const ProfilesTab = React.lazy(() => import('./components/ProfilesTab'));
+const TargetsTab = React.lazy(() => import('./components/TargetsTab'));
+const MaintenanceTab = React.lazy(() => import('./components/MaintenanceTab'));
+const AnalyticsTab = React.lazy(() => import('./components/AnalyticsTab'));
+const ReportsTab = React.lazy(() => import('./components/ReportsTab'));
+const SettingsTab = React.lazy(() => import('./components/SettingsTab'));
+const AboutTab = React.lazy(() => import('./components/AboutTab'));
+const FeedbackTab = React.lazy(() => import('./components/FeedbackTab'));
 
 /** Screens that lay out their own columns edge to edge, like Home's board and pass. */
 const FULL_BLEED_TABS = new Set(['home', 'profiles', 'targets', 'maintenance', 'analytics', 'reports']);
@@ -94,6 +96,7 @@ export default function Dashboard() {
       const migrated = migrateTargetIds(stored);
       const deduped = dropDuplicateTargets(migrated.targets);
       if (migrated.changed || deduped.changed) localStorage.setItem('uptime_sentry_targets', JSON.stringify(deduped.targets));
+      rememberTargetIds(deduped.targets);
     } catch (e) {
       console.error('Failed to migrate target ids', e);
     }
@@ -152,7 +155,7 @@ export default function Dashboard() {
           <Header activeTab={activeTab} />
           {FULL_BLEED_TABS.has(activeTab) ? (
             <Box component="main" sx={{ flex: 1, minHeight: 0, display: 'flex' }}>
-              {renderContent()}
+              <React.Suspense fallback={null}>{renderContent()}</React.Suspense>
             </Box>
           ) : (
             <Box
@@ -166,7 +169,7 @@ export default function Dashboard() {
               })}
             >
               <Stack sx={{ alignItems: 'center' }}>
-                {renderContent()}
+                <React.Suspense fallback={null}>{renderContent()}</React.Suspense>
               </Stack>
             </Box>
           )}

@@ -9,10 +9,26 @@ interface HasId {
   id?: number;
 }
 
-/** Next free id: one above the largest valid id in use. */
+const LAST_ID_KEY = 'uptime_sentry_last_target_id';
+
+const largestId = (targets: HasId[]) => targets.reduce((m, t) => (t.id && t.id > 0 && t.id <= MAX_INT ? Math.max(m, t.id) : m), 0);
+
+function lastId(): number {
+  try { return Number(localStorage.getItem(LAST_ID_KEY)) || 0; } catch { return 0; }
+}
+
+/** Remembers the highest id seen, so that removing a target doesn't free its id (history is keyed by it). */
+export function rememberTargetIds(targets: HasId[]): void {
+  const max = largestId(targets);
+  if (max <= lastId()) return;
+  try { localStorage.setItem(LAST_ID_KEY, String(max)); } catch { /* storage unavailable */ }
+}
+
+/** Next free id: above every id in use now or before. */
 export function nextTargetId(targets: HasId[]): number {
-  const max = targets.reduce((m, t) => (t.id && t.id > 0 && t.id <= MAX_INT ? Math.max(m, t.id) : m), 0);
-  return max + 1;
+  const next = Math.max(largestId(targets), lastId()) + 1;
+  rememberTargetIds([...targets, { id: next }]);
+  return next;
 }
 
 /**

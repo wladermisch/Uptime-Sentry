@@ -7,16 +7,37 @@
     <artifactId>uptime-sentry</artifactId>
     <version>0.7.1</version>
 
+    <licenses>
+        <license>
+            <name>MIT</name>
+            <url>https://opensource.org/license/mit</url>
+        </license>
+    </licenses>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>21</maven.compiler.release>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <junit.jupiter.version>5.9.3</junit.jupiter.version>
-        <gson.version>2.10.1</gson.version>
-        <javalin.version>6.3.0</javalin.version>
+        <gson.version>2.14.0</gson.version>
+        <javalin.version>6.7.0</javalin.version>
+        <jetty.version>11.0.26</jetty.version>
         <jackson.version>2.18.12</jackson.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Newest public Jetty 11 release; Javalin 6 pins an older one -->
+            <dependency>
+                <groupId>org.eclipse.jetty</groupId>
+                <artifactId>jetty-bom</artifactId>
+                <version>${jetty.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- JSON support -->
@@ -88,6 +109,8 @@
                 <version>3.0.0-M8</version>
                 <configuration>
                     <useModulePath>false</useModulePath>
+                    <!-- The service reads and writes its data files in the working directory: keep tests away from real ones. -->
+                    <workingDirectory>${project.build.directory}/test-work</workingDirectory>
                 </configuration>
             </plugin>
 

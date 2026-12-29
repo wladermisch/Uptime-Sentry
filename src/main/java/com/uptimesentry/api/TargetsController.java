@@ -34,15 +34,15 @@ public class TargetsController {
 
     /** GET /api/targets */
     public void getAll(Context ctx) {
-        ctx.json(targets);
+        synchronized (targets) {
+            ctx.json(new java.util.ArrayList<>(targets));
+        }
     }
 
     /** POST /api/targets */
     public void add(Context ctx) {
         try {
             MonitoredTarget t = ctx.bodyAsClass(MonitoredTarget.class);
-            int nextId = targets.stream().mapToInt(MonitoredTarget::getId).max().orElse(0) + 1;
-            t.setId(nextId);
             if (t.getName() == null || t.getName().isBlank()) { ctx.status(400).result("name is required"); return; }
             if (t.getHost() == null || t.getHost().isBlank()) { ctx.status(400).result("host is required"); return; }
             if (!Monitors.isKnownType(t.getType())) {
@@ -50,6 +50,7 @@ public class TargetsController {
             }
             if (t.getTimeout() <= 0) t.setTimeout(5);
             synchronized (targets) {
+                t.setId(targets.stream().mapToInt(MonitoredTarget::getId).max().orElse(0) + 1);
                 targets.add(t);
                 TargetRepository.saveTargets(targets, targetsFile);
             }
@@ -108,7 +109,7 @@ public class TargetsController {
             synchronized (targets) {
                 targets.clear();
                 for (MonitoredTarget t : list) {
-                    targets.add(t);
+                    if (t != null) targets.add(t);
                 }
                 TargetRepository.saveTargets(targets, targetsFile);
             }

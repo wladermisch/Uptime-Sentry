@@ -189,7 +189,8 @@ export function deriveRow(target: Target, history: CheckResult[], acks: AckMap):
   // Planned work isn't news: nothing to acknowledge while a window is running.
   const unseen = !maintenance && (state === 'down' || transitioned) && ack < since;
   const latency = latest.success ? Math.max(0, latest.durationMillis) : null;
-  const online = checks.filter((c) => c.success).length;
+  const counted = checks.filter((c) => !c.maintenance);
+  const online = counted.filter((c) => c.success).length;
 
   return {
     target,
@@ -204,7 +205,7 @@ export function deriveRow(target: Target, history: CheckResult[], acks: AckMap):
     latency,
     message: latest.message || (latest.success ? 'Check succeeded.' : 'Check failed.'),
     lastChecked: latest.timestamp,
-    uptime: (online / checks.length) * 100,
+    uptime: counted.length ? (online / counted.length) * 100 : null,
     recent: checks.slice(-48),
   };
 }

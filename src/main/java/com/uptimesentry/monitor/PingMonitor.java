@@ -63,40 +63,9 @@ public class PingMonitor implements Monitorable {
     public int getTimeout() {
         return target.getTimeout();
     }
-    
-    /**
-     * Executes recovery action on failure (e.g., print alert, run command).
-     * With ProcessBuilder.
-     * WARNING: Security Vulnerability due to external commands being executed. should be withelisted in the future.
-     * targets.json can be abused to execute harmful commands.
-     * Only works on Windows for now, since ProcessBuilder is used with "cmd /c". For cross-platform support, this would need to be adapted.
-     */
+
     @Override
     public void executeRecovery() {
-        String recoveryAction = target.getRecoveryAction();
-
-        if (recoveryAction == null || recoveryAction.trim().isEmpty()) {
-            System.out.println("No recovery action configured for target: " + target.getName());
-            return;
-        }
-
-        if (System.getProperty("os.name").toLowerCase().contains("win")) {
-            System.out.println("Recovery action for " + target.getName() + ": " + recoveryAction);
-
-            try {
-                // Split the command into parts for ProcessBuilder, so it gets executed properly (e.g., "cmd /c yourcommand")
-                ProcessBuilder pb = new ProcessBuilder("cmd", "/c", recoveryAction);
-                pb.inheritIO();
-                Process process = pb.start();
-                int exitCode = process.waitFor();
-                
-                if (exitCode != 0) {
-                    System.out.println("Process exited with error code: " + exitCode);
-                }
-
-            } catch (Exception e) {
-                System.out.println("Failed to execute recovery action: " + e.getMessage());
-            }
-        }
+        Monitors.runRecovery(target);
     }
 }

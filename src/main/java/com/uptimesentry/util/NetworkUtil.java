@@ -14,8 +14,13 @@ public class NetworkUtil {
         if (h.toLowerCase().startsWith("https://")) h = h.substring(8);
         int slash = h.indexOf('/');
         if (slash != -1) h = h.substring(0, slash);
+        if (h.startsWith("[")) { // "[::1]:8080"
+            int close = h.indexOf(']');
+            if (close > 0) return h.substring(1, close);
+        }
         int colon = h.indexOf(':');
-        if (colon != -1) h = h.substring(0, colon);
+        // One colon separates a port; more than one is an IPv6 address.
+        if (colon != -1 && colon == h.lastIndexOf(':')) h = h.substring(0, colon);
         return h.trim();
     }
 

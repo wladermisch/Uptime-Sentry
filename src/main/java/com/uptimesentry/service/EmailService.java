@@ -145,7 +145,8 @@ public class EmailService {
         Map<String, String> v = new LinkedHashMap<>();
         v.put("target", nz(t.getName()));
         v.put("host", nz(t.getHost()));
-        v.put("type", "PING".equalsIgnoreCase(t.getType()) ? "Ping" : "HTTP");
+        String type = t.getType() == null ? "HTTP" : t.getType().toUpperCase(java.util.Locale.ROOT);
+        v.put("type", "PING".equals(type) ? "Ping" : type);
         v.put("profile", nz(t.getProfileName()));
         v.put("status", recovered ? "UP" : "DOWN");
         v.put("time", nz(o.time()));

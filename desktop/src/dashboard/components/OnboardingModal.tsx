@@ -99,7 +99,6 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
   const [activeStep, setActiveStep] = React.useState(0);
 
   // Preferences
-  const [startWithWindows, setStartWithWindows] = React.useState(true);
   const [defaultUpSound, setDefaultUpSound] = React.useState('Up-Default.wav');
   const [defaultDownSound, setDefaultDownSound] = React.useState('Down-Default.wav');
   const [checkInterval, setCheckInterval] = React.useState(60);
@@ -117,7 +116,7 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
     // Keep anything already set (e.g. after a reset), and add the choices made here.
     let current: Record<string, unknown> = {};
     try { current = JSON.parse(localStorage.getItem('uptime_sentry_settings') || '{}') as Record<string, unknown>; } catch { current = {}; }
-    const settings = { ...current, startWithWindows, autoCheckUpdates, defaultUpSound, defaultDownSound, defaultCheckInterval: checkInterval };
+    const settings = { ...current, autoCheckUpdates, defaultUpSound, defaultDownSound, defaultCheckInterval: checkInterval };
     localStorage.setItem('uptime_sentry_settings', JSON.stringify(settings));
 
     const activeId = localStorage.getItem('uptime_sentry_active_id') || 'p_default';
@@ -166,7 +165,7 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
     window.dispatchEvent(new CustomEvent('profiles-updated'));
     window.dispatchEvent(new CustomEvent(UPDATE_PREFS_CHANGED));
     onClose();
-  }, [startWithWindows, autoCheckUpdates, defaultUpSound, defaultDownSound, checkInterval, targetHost, targetName, targetType, targetPort, onClose]);
+  }, [autoCheckUpdates, defaultUpSound, defaultDownSound, checkInterval, targetHost, targetName, targetType, targetPort, onClose]);
 
   const last = activeStep === STEPS.length - 1;
   const handleNext = React.useCallback(() => {
@@ -276,11 +275,6 @@ export default function OnboardingModal({ open, onClose }: OnboardingModalProps)
                 <Typography id="onboarding-title" component="h1" sx={{ fontSize: 30, fontWeight: 800, fontStretch: '72%', lineHeight: 1.1 }}>
                   Preferences
                 </Typography>
-                <FormControlLabel
-                  control={<Checkbox checked={startWithWindows} onChange={(e) => { setStartWithWindows(e.target.checked); }} />}
-                  label="Start Uptime Sentry when Windows starts"
-                  sx={{ ml: -1 }}
-                />
                 <Box>
                   <FormControlLabel
                     control={<Checkbox checked={autoCheckUpdates} onChange={(e) => { setAutoCheckUpdates(e.target.checked); }} />}

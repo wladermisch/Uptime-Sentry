@@ -8,7 +8,13 @@ use std::sync::Mutex;
 use std::time::Duration;
 use std::io::Write;
 
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
+use tauri_plugin_autostart::MacosLauncher;
+
+/// Passed by the autostart entry: start in the tray, without opening the window.
+const HIDDEN_ARG: &str = "--hidden";
 
 // ── App state ────────────────────────────────────────────────────────────────
 
@@ -86,14 +92,28 @@ fn launch_java(state: &AppState) {
         }
     };
 
+    // An installed copy keeps its data next to the program. Autostart launches with another working
+    // folder (System32 on Windows), so set it instead of relying on the shortcut that started us.
+    let install_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(PathBuf::from))
+        .filter(|dir| jar.parent() == Some(dir.as_path()));
+
     let java_bin = find_java_exe();
     println!("[UptimeSentry] Launching Java backend: {:?} with {:?}", jar, java_bin);
 
     let mut cmd = Command::new(java_bin);
     cmd.arg("-jar")
         .arg(&jar)
-        .arg("--api")
-        .stdout(Stdio::inherit())
+        .arg("--api");
+    // The Vite dev server is a web page to the API; only a development build lets it in.
+    if cfg!(debug_assertions) {
+        cmd.arg("--dev");
+    }
+    if let Some(dir) = install_dir {
+        cmd.current_dir(dir);
+    }
+    cmd.stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
     // java.exe is a console program: without this flag Windows opens a console window for it
     // next to the app. The backend logs to sentry.log, so nothing is lost.
@@ -151,13 +171,55 @@ fn cleanup(state: &AppState) {
     kill_java(state);
 }
 
-// ── Tauri commands ────────────────────────────────────────────────────────────
+// ── Window and tray ───────────────────────────────────────────────────────────
 
-#[tauri::command]
-fn quit_application(app: AppHandle, state: State<AppState>) {
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn quit(app: &AppHandle) {
+    let state = app.state::<AppState>();
     cleanup(&state);
     state.allow_exit.store(true, Ordering::SeqCst);
     app.exit(0);
+}
+
+/// Closing the window only hides it, so the tray is the way back in and the way out.
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "open", "Open Uptime Sentry", true, None::<&str>)?;
+    let exit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &exit])?;
+
+    let mut tray = TrayIconBuilder::with_id("main")
+        .tooltip("Uptime Sentry")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => show_main(app),
+            "quit" => quit(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+// ── Tauri commands ────────────────────────────────────────────────────────────
+
+#[tauri::command]
+fn quit_application(app: AppHandle) {
+    quit(&app);
 }
 
 // ── Entry point ───────────────────────────────────────────────────────────────
@@ -165,10 +227,17 @@ fn quit_application(app: AppHandle, state: State<AppState>) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Registered first: a second launch shows the running window instead of starting another tray icon.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_ARG])))
         .plugin(tauri_plugin_shell::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![quit_application])
         .setup(|app| {
+            build_tray(app.handle())?;
+            if !std::env::args().any(|a| a == HIDDEN_ARG) {
+                show_main(app.handle());
+            }
             let state = app.state::<AppState>();
             launch_java(&state);
             Ok(())

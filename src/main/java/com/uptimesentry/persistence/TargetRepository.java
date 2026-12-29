@@ -1,9 +1,11 @@
 package com.uptimesentry.persistence;
 
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,6 +63,13 @@ public class TargetRepository {
             Files.createDirectories(filePath.getParent()); // Ensure parent directories exist, otherwise writing to file will fail if the directory does not exist. This is a safeguard for cases where the user might specify a path with non-existing directories.
         }
 
-        Files.writeString(filePath, json, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        // Write next to the file and swap it in, so a crash mid-write can't leave half a target list.
+        Path tmp = filePath.resolveSibling(filePath.getFileName() + ".tmp");
+        Files.writeString(tmp, json, StandardCharsets.UTF_8);
+        try {
+            Files.move(tmp, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, filePath, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 }

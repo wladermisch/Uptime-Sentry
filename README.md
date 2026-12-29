@@ -1,68 +1,84 @@
 # Uptime-Sentry
 
-A lightweight uptime monitoring application for administrators and power users to track the availability and response times of websites and local network devices. The application features a Java-based backend API server coupled with a modern Tauri and React desktop GUI.
+Uptime monitoring that runs on your own Windows PC. A Java service does the checks and a desktop app
+(Tauri and React) shows them. There is no account and no hosted back end.
 
-## Overview
+[Project page](https://wladermisch.github.io/Uptime-Sentry/) · [Releases](https://github.com/wladermisch/Uptime-Sentry/releases)
 
-Uptime-Sentry enables you to automatically monitor the reachability and performance of web services and local network devices (routers, NAS drives, personal servers, etc.) without manual browser checks. The application runs directly on your device, perfect for developers and IT professionals who need real-time visibility into critical services.
-Claude was used for the Dashboard Overhaul, the system behind (java) is self-made.
+![The Home board with six targets; one database target is down and listed first](docs/images/readme-home.png)
 
-## Key Features
+<sub>The app with local demo targets.</sub>
 
-### Desktop Dashboard UI
-- **Modern React Interface**: A responsive dashboard powered by Vite, Material UI (MUI), and TypeScript.
-- **Analytics & History**: Interactive response charts, average latency metrics, and detailed incident history with post-mortem logs.
-- **SLA Reporting**: Export professional SLA reports of profiles or individual targets in PDF, Markdown, or plain text formats.
-- **Real-Time Diagnostics**: Instant connectivity checks and status validation as you configure target URL/IP addresses.
+## What it does
 
-### Monitoring Methods
-- **Server Pings**: Simple ICMP ping requests to check device availability.
-- **HTTP Requests**: Targeted monitoring with HTTP status code analysis.
-- **Configurable Timeouts**: Define how long a target can be unresponsive before triggering an alarm.
+- **Checks:** HTTP(S), ping, TCP port, DNS name and TLS certificate, each with its own timeout.
+- **Alerts:** tray message, sound (your own WAV per target if you like), email through your SMTP
+  server, webhooks, and a warning when responses get slow.
+- **Reaction:** an optional command per target that runs when it goes down (Windows only).
+- **History:** response times, outages with notes, maintenance windows.
+- **Reports and status:** reports as PDF, Markdown or text, scheduled email reports, and a read-only
+  status page for this PC or, if you switch it on, your local network.
+- **Setup help:** profiles, network discovery (off by default), backup and restore.
 
-### Profiles & Targets Management
-- **Monitoring Profiles**: Create, edit, and switch between separate monitoring environments (such as Standard and Dev profiles).
-- **Background Checks**: Option to continue running background checks for inactive profiles even when a different profile is selected.
-- **Default & Custom Alerts**: Configure default notification sounds globally per profile, or select custom WAV sounds for individual targets.
+## Install on Windows
 
-### Notifications & System Integration
-- **Immediate Alerts**: Desktop notification popups via the system tray.
-- **Audio Alerts**: Play warning/recovery sounds when monitoring states change.
-- **Email Forwarding**: Automatically forward detailed outage reports to a recipient email.
-- **Windows Integration**: Auto-start options to launch Uptime-Sentry minimized in the system tray when Windows boots.
-- **Log Retention**: Customizable data retention limit configurations to manage history database size.
+Download the setup file from the
+[latest release](https://github.com/wladermisch/Uptime-Sentry/releases/latest) and run it. The
+installer brings its own Java runtime.
 
-### Automated Actions
-- Execute custom shell command scripts on target failure (e.g., to restart a crashed service).
-- Run PowerShell scripts or batch files automatically.
+The released version can be older than the code on this branch.
 
-## Technology Stack
+## Run from source
 
-- **Backend**: Java 21, Javalin (REST API Server), Jackson (JSON serialization)
-- **Frontend**: React, Vite, Material UI (MUI), TypeScript
-- **Desktop Shell**: Tauri v2, Rust
-- **Packaging**: Inno Setup
+You need Java 21, Maven and Node.js 22. The desktop window also needs Rust and the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
-## Getting Started
+```sh
+mvn package                  # builds and tests the service: target/uptimesentry.jar
+cd desktop
+npm ci
+npm run tauri:dev            # desktop window; starts the service itself
+```
 
-### Installation
+Without Rust, run the two parts yourself and open <http://localhost:3000>:
 
-1. **Download the Setup Installer**
-   - Get the latest installer executable `UptimeSentry_Setup_v[version].exe` from [github.com/wladermisch/Uptime-Sentry/releases](https://github.com/wladermisch/Uptime-Sentry/releases)
+```sh
+java -jar target/uptimesentry.jar --api --dev   # service on 127.0.0.1:8765
+cd desktop && npm run dev                       # UI, in a second terminal
+```
 
-2. **Run the Installer**
-   - Run the setup installer. The desktop installer bundles a lightweight Java Runtime Environment (JRE) automatically, meaning you do not need to install Java on your machine to run the desktop application.
-   - The app will launch the Tauri desktop client and start the embedded Java API backend automatically in the background.
+`--dev` lets the dev server on port 3000 call the service; without it only the desktop window can.
+`java -jar target/uptimesentry.jar` without `--api` opens a text menu in the terminal.
+The service writes its data files into the folder it is started from.
 
-### Running CLI / Backend Directly
+## How it is built
 
-If you prefer to run the Java console backend directly without the desktop shell, you will need Java 21 or later installed:
+```
+desktop/src        React UI (Material UI, TypeScript)
+desktop/src-tauri  Tauri shell: starts and stops the Java service
+src/main/java      checks, scheduling, alerts, storage, REST API (Javalin)
+src/test/java      JUnit tests
+desktop/tests      Vitest tests for figures, sync and backup logic
+docs/              project page (GitHub Pages)
+```
 
-- **Interactive Console Menu**:
-  ```
-  java -jar uptimesentry.jar
-  ```
-- **REST API Only Mode** (port 8765):
-  ```
-  java -jar uptimesentry.jar --api
-  ```
+The UI talks to the service over HTTP on the loopback address. The service accepts requests only for
+that address and refuses requests from other web pages. History and settings are stored in files next
+to the service; the SMTP password goes to the operating system's credential store.
+
+Tests: `mvn package` and `cd desktop && npm test`. The
+[workflow](.github/workflows/build.yml) also lints the UI and compile-checks the shell on Windows.
+
+## Limits
+
+- Built for Windows. The service and UI also run elsewhere, but recovery commands do not, and the
+  desktop app is not tried on macOS or Linux.
+- Checks only run while the service runs. A PC that is off or asleep monitors nothing.
+- All profiles that are being checked share one interval, the shortest among them.
+- Closing the window hides it and checks keep running. The tray icon opens it again; its menu has
+  **Quit**. "Start with Windows" in Settings starts the app in the tray at sign-in.
+- Recovery commands run with your user's rights. Treat imported backups like scripts.
+
+## License
+
+[MIT](LICENSE)

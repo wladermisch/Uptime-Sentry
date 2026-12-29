@@ -4,8 +4,6 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -26,11 +24,14 @@ import { AddSoundButton, SoundSelect, previewSound, useSoundLibrary } from './So
 import WebhooksSection from './WebhooksSection';
 import StatusPageSection from './StatusPageSection';
 import SidebarSection from './SidebarSection';
+import AutostartOption from './AutostartOption';
+import SettingsOption from './SettingsOption';
+import { isTauri } from '@tauri-apps/api/core';
+import { disable as disableAutostart } from '@tauri-apps/plugin-autostart';
 import DiscoverySection from './DiscoverySection';
 import { ExportBackupButton, ImportBackupButton } from './BackupControls';
 
 interface Settings {
-  startWithWindows: boolean;
   autoCheckUpdates: boolean;
   enableNotifications: boolean;
   playSoundAlert: boolean;
@@ -44,7 +45,6 @@ interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  startWithWindows: false,
   autoCheckUpdates: false,
   enableNotifications: true,
   playSoundAlert: true,
@@ -203,12 +203,7 @@ export default function SettingsTab() {
       <PassHead title="Settings" meta={<span>Apply to every profile · stored on this computer</span>} />
       <SettingsSection title="General">
         <Stack spacing={1.5}>
-          <SettingsOption
-            checked={settings.startWithWindows}
-            onChange={(v) => { setSettings({ ...settings, startWithWindows: v }); }}
-            label="Start Uptime Sentry when Windows starts"
-            help="Opens minimized in the system tray after you sign in."
-          />
+          <AutostartOption />
           <SettingsOption
             checked={settings.autoCheckUpdates}
             onChange={(v) => { setSettings({ ...settings, autoCheckUpdates: v }); }}
@@ -436,24 +431,6 @@ export default function SettingsTab() {
   );
 }
 
-/** A checkbox option with an optional one-line explanation under it. */
-function SettingsOption({ checked, onChange, label, help }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string }) {
-  return (
-    <Box>
-      <FormControlLabel
-        control={<Checkbox checked={checked} onChange={(e) => { onChange(e.target.checked); }} />}
-        label={label}
-        sx={{ ml: -1, '& .MuiFormControlLabel-label': { fontSize: 14 } }}
-      />
-      {help && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', ml: 4.5, mt: -0.75, lineHeight: 1.45 }}>
-          {help}
-        </Typography>
-      )}
-    </Box>
-  );
-}
-
 type Danger = 'history' | 'reset';
 
 const DANGER_TEXT: Record<Danger, { title: string; body: string[]; confirm: string }> = {
@@ -489,6 +466,7 @@ function DataSection({ storage, onCleared }: { storage: { checks: number } | nul
       const r = await fetch(`${API}${what === 'history' ? '/api/history' : '/api/reset'}`, { method: what === 'history' ? 'DELETE' : 'POST' });
       if (!r.ok) throw new Error(String(r.status));
       if (what === 'reset') {
+        if (isTauri()) await disableAutostart().catch(() => {});
         // Everything the window keeps: profiles, targets, settings, acknowledgements, report options.
         try {
           Object.keys(localStorage).filter((k) => k.startsWith('uptime_sentry')).forEach((k) => { localStorage.removeItem(k); });

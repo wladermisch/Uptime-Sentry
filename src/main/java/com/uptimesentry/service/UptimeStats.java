@@ -101,9 +101,11 @@ public final class UptimeStats {
         out.add(new Outage(start, end, d, run.size(), last.getMessage(), run.get(0).getTimestamp()));
     }
 
+    /** Two decimals, rounded down, so that one failed check never reads as 100%. */
     public static String pct(Double p) {
         if (p == null) return "no data";
-        return p >= 99.9999 ? "100%" : String.format(java.util.Locale.ROOT, "%.2f%%", p);
+        if (p >= 100) return "100%";
+        return java.math.BigDecimal.valueOf(p).setScale(2, java.math.RoundingMode.DOWN).toPlainString() + "%";
     }
 
     public static String ms(Double v) {

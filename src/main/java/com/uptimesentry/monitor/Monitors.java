@@ -88,15 +88,19 @@ public final class Monitors {
         return fallback;
     }
 
-    /** Runs the target's recovery command (Windows only), as the HTTP and ping checks do. */
+    /**
+     * Runs the target's recovery command (Windows only). The command is whatever was entered for the
+     * target, so treat targets.json and imported backups like scripts. Checks don't wait for it to end.
+     */
     static void runRecovery(MonitoredTarget target) {
         String action = target.getRecoveryAction();
         if (action == null || action.isBlank()) return;
         if (!System.getProperty("os.name").toLowerCase().contains("win")) return;
         try {
             Process p = new ProcessBuilder("cmd", "/c", action).inheritIO().start();
-            int exit = p.waitFor();
-            if (exit != 0) System.out.println("Recovery command exited with code " + exit);
+            p.onExit().thenAccept(done -> {
+                if (done.exitValue() != 0) System.out.println("Recovery command exited with code " + done.exitValue());
+            });
         } catch (Exception e) {
             System.out.println("Failed to execute recovery action: " + e.getMessage());
         }

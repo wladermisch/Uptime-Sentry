@@ -9,6 +9,7 @@ export default function SideMenu() {
   return (
     <Box
       component="aside"
+      aria-label="Sidebar"
       sx={{
         display: { xs: 'none', md: 'flex' },
         flexDirection: 'column',

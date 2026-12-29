@@ -169,8 +169,10 @@ export function IndexFilter({ value, onChange, placeholder }: { value: string; o
 
 /** Scrolling list of index rows. */
 export function IndexList({ label, children }: { label: string; children: React.ReactNode }) {
+  // Only a list with rows is a listbox: the "nothing here yet" text is not an option.
+  const hasRows = React.Children.toArray(children).some((c) => React.isValidElement(c) && c.type === IndexRow);
   return (
-    <Box role="listbox" aria-label={label} sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+    <Box role={hasRows ? 'listbox' : undefined} aria-label={hasRows ? label : undefined} sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
       {children}
     </Box>
   );
