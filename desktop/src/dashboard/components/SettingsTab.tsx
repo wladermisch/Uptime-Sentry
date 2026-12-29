@@ -30,7 +30,6 @@ import DiscoverySection from './DiscoverySection';
 import { ExportBackupButton, ImportBackupButton } from './BackupControls';
 
 interface Settings {
-  startWithWindows: boolean;
   autoCheckUpdates: boolean;
   enableNotifications: boolean;
   playSoundAlert: boolean;
