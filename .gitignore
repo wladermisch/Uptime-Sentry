@@ -79,3 +79,6 @@ PRODUCT.md
 *.json.tmp
 
 
+
+# Copies of damaged data files
+*.unreadable

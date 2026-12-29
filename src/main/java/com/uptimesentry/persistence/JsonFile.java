@@ -30,7 +30,17 @@ public final class JsonFile {
             return value != null ? value : fallback.get();
         } catch (IOException | JsonParseException e) {
             SentryLogger.error("Couldn't read " + file + ": " + e.getMessage());
+            keepUnreadable(file);
             return fallback.get();
+        }
+    }
+
+    /** Copies a damaged file aside, because the next save replaces it with the defaults. */
+    static void keepUnreadable(Path file) {
+        try {
+            Files.copy(file, file.resolveSibling(file.getFileName() + ".unreadable"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            SentryLogger.warn("Couldn't keep a copy of " + file + ": " + e.getMessage());
         }
     }
 

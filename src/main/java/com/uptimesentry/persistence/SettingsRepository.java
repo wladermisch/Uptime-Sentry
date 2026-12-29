@@ -77,6 +77,8 @@ public class SettingsRepository {
             migratePlainTextPassword(cachedSettings);
             return cachedSettings;
         } catch (IOException | JsonParseException e) {
+            com.uptimesentry.util.SentryLogger.error("Couldn't read " + SETTINGS_FILE + ": " + e.getMessage());
+            JsonFile.keepUnreadable(SETTINGS_FILE);
             cachedSettings = new AppSettings();
             return cachedSettings;
         }

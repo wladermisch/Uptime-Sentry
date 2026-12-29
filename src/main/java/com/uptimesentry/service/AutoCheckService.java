@@ -33,6 +33,8 @@ public class AutoCheckService {
     private final Map<Integer, String> slowSinceById = new ConcurrentHashMap<>(); // First slow check of the current run.
     private final Map<Integer, Boolean> slowAlertedById = new ConcurrentHashMap<>(); // A SLOW alert went out for this run.
     private final Map<Integer, String> maintenanceById = new ConcurrentHashMap<>(); // Window id while a target is in maintenance.
+    private final Map<Integer, String> checkedById = new ConcurrentHashMap<>(); // What was checked under each ID (type, host, port).
+    private final Object cycleLock = new Object(); // One cycle at a time, also across a stop and restart.
     private final EmailService emailService = new EmailService();
     private final WebhookService webhookService = new WebhookService();
 
@@ -46,8 +48,24 @@ public class AutoCheckService {
         this.notificationService = notificationService;
     }
 
-    public void setIntervalSeconds(int intervalSeconds) {
-        this.intervalSeconds = Math.max(1, intervalSeconds); //If Interval is set to less than 1, we default to 1 second to avoid issues with scheduling tasks at 0 or negative intervals.
+    /** Takes effect at once: a running schedule is replaced, the next check follows after the new interval. */
+    public synchronized void setIntervalSeconds(int intervalSeconds) {
+        int next = Math.max(1, intervalSeconds); //If Interval is set to less than 1, we default to 1 second to avoid issues with scheduling tasks at 0 or negative intervals.
+        if (next == this.intervalSeconds) return;
+        this.intervalSeconds = next;
+        if (!running) return;
+        scheduledTask.cancel(false);
+        schedule(next);
+    }
+
+    private void schedule(int initialDelaySeconds) {
+        scheduledTask = scheduler.scheduleAtFixedRate(() -> {
+            try {
+                if (running) runAutoCheckCycle();
+            } catch (Throwable t) {
+                SentryLogger.error("Error in auto-check task: " + t.getMessage());
+            }
+        }, initialDelaySeconds, intervalSeconds, TimeUnit.SECONDS);
     }
 
     /** Whether the scheduler is currently running checks. */
@@ -63,15 +81,9 @@ public class AutoCheckService {
         if (running) return;
         SentryLogger.info("Auto-checks started. Interval: " + intervalSeconds + " seconds.", true);
         scheduler = Executors.newSingleThreadScheduledExecutor(); // We use a single-threaded scheduler since we want to run checks sequentially to avoid race conditions
-        scheduledTask = scheduler.scheduleAtFixedRate(() -> {
-            try {
-                if (running) runAutoCheckCycle();
-            } catch (Throwable t) {
-                SentryLogger.error("Error in auto-check task: " + t.getMessage());
-            }
-        }, 0, intervalSeconds, TimeUnit.SECONDS);//0 for start right away, then intervalSeconds for the period between checks.
-        running = true;
-    } 
+        running = true; // Before scheduling: the first run starts at once and looks at this flag.
+        schedule(0);
+    }
 
     public synchronized void stopAutoChecks() {
         if (!running) return;
@@ -82,7 +94,7 @@ public class AutoCheckService {
             scheduledTask = null;
         }
         if (scheduler != null) {
-            scheduler.shutdownNow(); // Shutdown scheduler completely after ending auto-checks
+            scheduler.shutdown(); // No interrupt: an interrupted ping or lookup would be recorded as a failure.
             scheduler = null;
         }
     }
@@ -96,16 +108,24 @@ public class AutoCheckService {
         slowSinceById.clear();
         slowAlertedById.clear();
         maintenanceById.clear();
+        checkedById.clear();
     }
 
     public void runAutoCheckCycle() {
+        synchronized (cycleLock) {
+            runCycle();
+        }
+    }
+
+    private void runCycle() {
         List<MonitoredTarget> snapshot; // Avoid ConcurrentModificationException.
-        synchronized (this) {
+        synchronized (targets) { // The same lock the API holds while it changes the list.
             snapshot = new ArrayList<>(targets);
         }
 
         for (MonitoredTarget target : snapshot) {
             if (target.isPaused()) continue;
+            forgetIfReplaced(target);
             Monitorable monitor = Monitors.create(target);
             if (monitor == null) continue; // Unknown type.
 
@@ -139,6 +159,21 @@ public class AutoCheckService {
     }
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    /**
+     * IDs get reused after a target is removed, and an edit can point a target somewhere else.
+     * Either way the earlier up/down state says nothing about what is checked now.
+     */
+    private void forgetIfReplaced(MonitoredTarget target) {
+        int id = target.getId();
+        String checked = target.getType() + "|" + target.getHost() + "|" + target.getPort();
+        String before = checkedById.put(id, checked);
+        if (before == null || before.equals(checked)) return;
+        lastStatusById.remove(id);
+        consecutiveFailuresById.remove(id);
+        firstFailureById.remove(id);
+        resetSlow(id);
+    }
 
     private void trackMaintenance(MonitoredTarget target, MaintenanceWindow window) {
         String was = maintenanceById.get(target.getId());

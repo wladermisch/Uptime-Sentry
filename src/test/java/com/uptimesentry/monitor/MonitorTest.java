@@ -25,7 +25,7 @@ class MonitorTest {
     /**
      * A target that will be used for testing will be created.
 	 * The target will be saved to a file so that it can be loaded by the test.
-	 * It should be reachable (from within eduroam too (usually blocks ICMP packets) and therefore should be reported as online.
+	 * It pings this computer, so the test works without internet access and in CI.
      */
 
     private static List<MonitoredTarget> targets = new ArrayList<>();
@@ -34,7 +34,7 @@ class MonitorTest {
     @BeforeAll
     static void setUpBeforeClass() throws Exception {
 		//Adding TestTarget to targetlist and saving it to file for testing
-        targets.add(new MonitoredTarget(10, "Test Target", "PING", "141.56.16.35", 10, null, null));
+        targets.add(new MonitoredTarget(10, "Test Target", "PING", "127.0.0.1", 10, null, null));
         
         try {
             TargetRepository.saveTargets(targets, filePath);
@@ -72,6 +72,6 @@ class MonitorTest {
         MonitoredTarget target = targets.get(0);
 		PingMonitor monitor = new PingMonitor(target);
     	boolean online = monitor.checkAvailability();
-    	assertTrue(online, "Target should be available. Are you sure you have an active internet connection? Is your network blocking ICMP packets?");
+    	assertTrue(online, "This computer should answer its own ping.");
     }
 }
