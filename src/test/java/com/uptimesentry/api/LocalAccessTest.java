@@ -14,7 +14,6 @@ class LocalAccessTest {
         assertNull(LocalAccess.refusal("http://tauri.localhost", HOST));
         assertNull(LocalAccess.refusal("https://tauri.localhost", HOST));
         assertNull(LocalAccess.refusal("tauri://localhost", HOST));
-        assertNull(LocalAccess.refusal("http://localhost:3000", HOST));
         // No Origin: the Tauri shell, PowerShell, curl.
         assertNull(LocalAccess.refusal(null, HOST));
         assertNull(LocalAccess.refusal(null, "localhost:8765"));
@@ -26,6 +25,20 @@ class LocalAccessTest {
         assertNotNull(LocalAccess.refusal("http://localhost:8080", HOST));
         // Sandboxed frames and file:// pages send "null".
         assertNotNull(LocalAccess.refusal("null", HOST));
+    }
+
+    @Test
+    void devServerNeedsTheDevFlag() {
+        assertNotNull(LocalAccess.refusal("http://localhost:3000", HOST));
+        assertNotNull(LocalAccess.refusal("http://127.0.0.1:3000", HOST));
+        LocalAccess.allowDevServer(true);
+        try {
+            assertNull(LocalAccess.refusal("http://localhost:3000", HOST));
+            assertNull(LocalAccess.refusal("http://127.0.0.1:3000", HOST));
+            assertNotNull(LocalAccess.refusal("https://evil.example", HOST));
+        } finally {
+            LocalAccess.allowDevServer(false);
+        }
     }
 
     @Test

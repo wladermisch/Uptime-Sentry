@@ -1,6 +1,7 @@
 {
   "name": "uptime-sentry-desktop",
   "private": true,
+  "license": "MIT",
   "version": "0.7.1",
   "type": "module",
   "scripts": {
@@ -20,6 +21,8 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@mui/icons-material": "^9.3.1",
     "@mui/material": "^9.3.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-autostart": "^2.7.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

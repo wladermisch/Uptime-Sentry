@@ -1,6 +1,7 @@
 package com.uptimesentry.app;
 
 import com.uptimesentry.api.ApiServer;
+import com.uptimesentry.api.LocalAccess;
 import com.uptimesentry.util.SentryLogger;
 
 import java.util.Arrays;
@@ -21,6 +22,7 @@ public class Main {
         if (apiMode) {
             // --- API mode: serve REST endpoints for the Tauri / React frontend ---
             SentryLogger.info("Uptime-Sentry starting in API mode...", false);
+            LocalAccess.allowDevServer(Arrays.asList(args).contains("--dev"));
             try {
                 ApiServer server = new ApiServer();
                 // Register shutdown hook so Ctrl-C also cleans up
